@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>借墨 · 双人策略棋</title>
+<meta name="theme-color" content="#f3f1e7">
+<style>
+:root{--ink:#162f2f;--quiet:#596863;--light:#72817a;--pine:#145b51;--red:#a13b28;--rule:rgba(40,69,60,.2);--paper:#f6f2e6;--song:'STSong','Songti SC','SimSun','Noto Serif CJK SC',serif;--kai:'STKaiti','KaiTi','Kaiti SC','FangSong',var(--song);--sans:'Microsoft YaHei','PingFang SC',system-ui,sans-serif;--gap:clamp(40px,5.4vw,88px);--board:min(53vw,clamp(470px,calc(100svh - 190px),672px));--aside:clamp(310px,31.8vw,402px)}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:15px/1.6 var(--sans);background:#f4f1e7;min-height:100svh;isolation:isolate;-webkit-font-smoothing:antialiased}
+body:after{content:'';position:fixed;inset:0;pointer-events:none;opacity:.085;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' width='180' height='180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.66' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23222018' d='M0 0h180v180H0z' filter='url(%23t)'/%3E%3C/svg%3E");mix-blend-mode:multiply;z-index:3}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none;transition:background .16s,color .16s,box-shadow .16s,transform .16s;touch-action:manipulation}button{padding:0;white-space:nowrap}button:not(:disabled):active{transform:translateY(1px)}button:disabled{opacity:.38;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #ba5936;outline-offset:3px}button svg,.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}button svg{pointer-events:none}[hidden]{display:none!important}h1,h2,h3,p{margin:0}b{font-weight:600}
+.shell{width:calc(var(--board) + var(--gap) + var(--aside));margin:auto;padding:clamp(23px,4.4vh,58px) 0 24px}
+header,.brand,.utilities,.flat,.action,.stats,.heading,.legend,.tabs,.players,.coord-info,.footer-actions{display:flex;align-items:center}header,.heading,.stats,.coord-info{justify-content:space-between}
+header{margin:0 0 clamp(22px,3.8vh,48px);gap:20px}.brand h1{font:700 clamp(44px,4.3vw,64px)/1 var(--kai);letter-spacing:.075em;color:#122f2d;margin-left:-.03em}.seal{font:700 18px/1 var(--kai);color:#fff3da;background:#a43828;border-radius:3px 2px 4px 2px;transform:rotate(4deg);padding:4px 3px;box-shadow:inset 0 0 0 2px #a43828,inset 0 0 0 3px #f2d3ae;align-self:flex-start;margin-top:.34em}.tagline{font:19px/1.3 var(--kai);letter-spacing:.09em;color:#435a51;border-left:1px solid #b5b9a8;padding-left:21px;margin-left:24px}.utilities{gap:13px}.flat{gap:7px;justify-content:center;font-size:14px;min-height:40px;border-radius:6px;padding:0 9px}.flat:hover,.tabs button:not([aria-pressed=true]):hover,.action:not(.primary):hover:not(:disabled),select:hover{background:#123a3110}.flat#sound{width:40px}.flat#how{border:1px solid #24483945;padding:0 15px}
+main{display:grid;grid-template-columns:var(--board) var(--aside);grid-template-areas:'board modes' 'board turn' 'board actions' 'board options' 'board basics';grid-template-rows:auto auto auto auto auto;column-gap:var(--gap);align-items:center;align-content:start}
+.play{grid-area:board;align-self:start;min-width:0}.board{position:relative;container-type:inline-size;aspect-ratio:1;border-radius:9px;isolation:isolate;background:linear-gradient(114deg,#e7c58e 0%,#f2d4a1 26%,#f5d6a1 53%,#e4bf87 100%);box-shadow:inset 1px 2px 1px #fff2c2,inset -2px -1px 2px #b6834d,0 1px 0 #9d6e40,0 5px 0 #ad7946,0 6px 0 #8f643d,0 8px 6px #4d371d30,0 20px 38px -14px #44362047,0 42px 65px -38px #58472b4a}
+.board:before,.board:after{content:'';position:absolute;pointer-events:none;inset:0;border-radius:inherit}.board:before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.016 .49' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23w)' d='M0 0h720v720H0z'/%3E%3C/svg%3E");background-size:100% 100%;mix-blend-mode:multiply;opacity:.43}.board:after{inset:1.05%;border-radius:4px;border:1px solid #92623579;box-shadow:0 1px 0 #fff1ca87,inset 0 0 30px #a6661621}
+.grid{position:absolute;inset:6.5%;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);border:1.6px solid #644f31;outline:1px solid #755730b0;outline-offset:3px;background:#ffedbe17}
+.cell{position:relative;display:grid;place-items:center;line-height:1;min-width:0;min-height:0;border-radius:0;cursor:default;-webkit-tap-highlight-color:transparent;user-select:none}.cell.r{border-right:1px solid #725b3abc}.cell.b{border-bottom:1px solid #725b3abc}.cell:focus-visible{z-index:1;outline-offset:-4px}.cell:not(:disabled):active{transform:none}.cell.valid{cursor:pointer}.cell.valid:hover{background:#fffae556}.cell.last:after,.cell.suggest:after{position:absolute;content:'';inset:5%;background:linear-gradient(currentColor,currentColor) left top/19% 2px,linear-gradient(currentColor,currentColor) left top/2px 19%,linear-gradient(currentColor,currentColor) right bottom/19% 2px,linear-gradient(currentColor,currentColor) right bottom/2px 19%;background-repeat:no-repeat;color:#b3432a;opacity:.9;pointer-events:none}.cell.suggest:after{background:unset;border:2px solid #aa4328;border-radius:5px;inset:7%;box-shadow:0 0 0 3px #fff4cb77}.cell.suggest{background:#fffce865}
+.mark{position:absolute;display:grid;place-items:center;font:500 clamp(11px,2.65cqi,18px)/1 Georgia,serif;color:#664d2c}.mark.file{height:6.5%;bottom:0;transform:translateX(-50%)}.mark.rank{width:6.5%;left:0;transform:translateY(-50%)}.mark.file.opposite{top:0}.mark.rank.opposite{right:0;left:auto}.corner{position:absolute;width:1.08%;height:1.08%;background:#795a31;transform:translate(-50%,-50%) rotate(45deg);box-shadow:1px 1px #ffefbf9c}
+.stone,.trace,.sample{pointer-events:none;display:inline-grid;place-items:center;aspect-ratio:1;border-radius:50%;position:relative;flex:none;vertical-align:middle}.stone{width:74%;color:#f7deb1;font:600 calc(32cqi / var(--n))/1 var(--kai);text-shadow:0 -1px 1px #140f07;box-shadow:inset 0 1px 2px #eeffff80,inset 0 -3px 4px #10191b66,0 3px 0 #0e1415,0 5px 6px #34200c60,0 12px 12px -7px #46351494}.stone:before{content:'';position:absolute;inset:9%;border-radius:50%;border:1px solid #e6c58899}.stone.white{color:#253f3d;text-shadow:0 1px 1px #fff;box-shadow:inset 0 1px 2px #fff,inset 0 -3px 5px #837a647d,0 3px 0 #988963,0 5px 6px #34200c4a,0 11px 12px -6px #58432989}.stone.white:before{border-color:#9b7b48ad}.black{background:radial-gradient(ellipse at 33% 19%,#4c5757 0%,#273234 24%,#172226 49%,#0f191b 76%,#2c373a 100%)}.white{background:radial-gradient(ellipse at 34% 20%,#fff 2%,#fffdf7 38%,#f6f0e2 62%,#c8c2b5 100%)}.stone.active:after{content:'';position:absolute;inset:-11%;border:2px solid #146455;border-radius:50%;box-shadow:0 0 0 2px #f8dfa994}.stone.fresh{animation:touch .3s ease-out both}.trace{width:47%;border-radius:52% 48% 51% 49%/48% 52% 45% 55%;transform:rotate(var(--twist));box-shadow:0 0 0 1px #25322e47,1px 1px 0 #ffefbc6b;opacity:.9;filter:url(#dry)}.trace.black{background:radial-gradient(ellipse at 44% 58%,#252f2f,#34413b 74%,#222e2a)}.trace.white{background:#fffdf4;border:1px solid #9c885a73;box-shadow:0 0 0 1.2px #6b573c59}.trace:after{content:'';position:absolute;inset:-5%;border:1px solid #313b3954;border-left:0;border-radius:50% 46% 48% 52%;transform:rotate(38deg)}.trace.white:after{border-color:#fffcedb8}
+.target{display:block;position:absolute;width:16%;aspect-ratio:1;background:#246a5b;border-radius:50%;box-shadow:0 0 0 .85cqi #23675019,0 1px 1px #fff4d3ab;transition:transform .2s}.target.jump{width:27%;background:transparent;border:max(2.5px,.55cqi) solid var(--pine);box-shadow:0 0 0 .8cqi #2868551c}.target.jump:after{content:'';position:absolute;inset:32%;background:var(--pine);border-radius:50%}.valid:hover .target:not(.capture){transform:scale(1.24)}.target.capture{width:91%;background:none;border:3px dashed #ab3d29;box-shadow:0 0 0 .55cqi #a136292a}.cell.win{background:#ffefa79e}.legend{gap:clamp(13px,2.2vw,30px);justify-content:center;margin-top:22px;color:#435952;font-size:13px;line-height:1.4}.legend span{display:flex;align-items:center;gap:8px}.key{display:inline-block;width:10px;height:10px;background:#1c6557;border-radius:50%}.key.j{background:transparent;border:2px solid var(--pine);width:13px;height:13px}.key.c{background:transparent;border:2px dashed #a13b28;width:14px;height:14px}.key.l{border-radius:0;background:transparent;width:12px;height:12px;border-left:1.5px solid var(--red);border-top:1.5px solid var(--red)}
+.tabs{grid-area:modes;align-self:start;border-bottom:1px solid var(--rule);gap:7px}.tabs button{flex:1;position:relative;font-weight:500;letter-spacing:.06em;color:var(--quiet);padding:13px 0 16px;border-radius:5px 5px 0 0}.tabs button[aria-pressed=true]{font-weight:700;color:var(--pine)}.tabs button[aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;left:8%;right:8%;height:3px;border-radius:2px 2px 0 0;background:var(--pine)}
+.turn{grid-area:turn;padding:clamp(15px,2.5vh,29px) 0 6px}.heading{gap:9px}.players{gap:13px}.players .sample{width:31px;box-shadow:inset 0 1px 1px #fffffc5c,0 1px 0 #151d1a,0 3px 5px #443b2a35}.players .white{border:1px solid #cabfa9;box-shadow:0 1px 0 #958d7e,0 3px 6px #443b2a30}.heading h2{font:700 clamp(28px,2.6vw,39px)/1.25 var(--kai);letter-spacing:.03em}.count{font-size:13px;letter-spacing:.09em;color:var(--quiet);font-variant-numeric:tabular-nums}.msg{font-size:15px;color:#405952;line-height:1.75;margin-top:13px;min-height:3.5em;text-wrap:pretty}.msg.notice{color:#8c3526}.msg.tip{color:#065c4e}
+.actions{grid-area:actions;display:flex;gap:10px;margin:7px 0 15px}.action{justify-content:center;gap:8px;font-size:15px;line-height:1.4;letter-spacing:.04em;background:#f9f7ed80;border:1px solid #24483a40;border-radius:7px;min-height:46px;padding:0 12px;flex:1}.primary{background:#17594f;color:#fffdf5;border-color:#17594f;box-shadow:0 3px 5px #174a3f15}.primary:not(:disabled):hover{background:#0b483e}.action svg{width:18px;height:18px}.actions .primary{flex:1.25}
+.options{grid-area:options;display:flex;gap:12px;padding:20px 0 21px;border-block:1px solid var(--rule)}.options label{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#54655e}.options select{color:var(--ink);background-color:rgba(255,255,249,.46);border:1px solid #30564637;border-radius:5px;appearance:none;width:100%;height:40px;font-size:14px;padding:0 23px 0 10px;background-image:url("data:image/svg+xml,%3Csvg width='14' height='10' viewBox='0 0 14 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3 3l4 4 4-4' stroke='%23185b51' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:calc(100% - 8px) 50%}.options select:hover{background-color:#fffbed}.options label:first-child{flex:1.23}.options .helpnote{font-size:14px;line-height:1.65;flex:1.15;align-self:center;color:#425b53}.basics{grid-area:basics;align-self:center;padding-top:15px;display:grid;gap:12px}.rule{display:flex;gap:13px;align-items:center;line-height:1.65;font-size:14px;color:#394f48}.glyph{display:inline-grid;place-items:center;flex:0 0 auto;border:1px solid #af573eab;color:#9e442d;width:25px;height:25px;border-radius:4px;font:600 18px/1 var(--kai)}.basics b{font-weight:600;color:var(--ink)}
+.dialog{padding:27px 30px 30px;width:min(480px,calc(100% - 28px));max-height:calc(100svh - 38px);color:var(--ink);border:1px solid #bdb8a3;border-radius:13px;background:var(--paper);box-shadow:0 20px 80px #071b1660}.dialog::backdrop{background:#13282472;backdrop-filter:blur(3px)}.dialog .heading{margin-bottom:16px}.dialog h2{font-size:30px}.close{font-size:26px;line-height:1;width:35px;height:35px;border-radius:50%;background:#193d3610}.dialog p{font-size:15px;color:#3f534d;line-height:1.8;margin:11px 0}.dialog h3{font:700 20px var(--kai);margin-top:18px}.dialog .example{display:flex;align-items:center;justify-content:center;gap:13px;padding:16px 4px;background:#e8cca3;border-radius:6px;margin-top:15px}.example .sample{width:33px;height:33px;font:600 21px var(--kai);box-shadow:0 2px 3px #1e241f47}.example .black{color:#f5ddb6}.example .drop{width:21px;height:21px;border:1px solid #b9a37b;background:#fff9ed}.example i{font:24px var(--song);color:#365447}.example .victim{outline:2px dashed #ab412c;outline-offset:3px}.dialog .detail{font-size:13px;color:#55635f}.footer-actions{gap:10px;margin-top:21px}.confirm-box{max-width:380px}.confirm-box h2{font-size:26px}
+@keyframes touch{from{transform:translate(var(--fromx,0),var(--fromy,0)) scale(.94)}60%{transform:translate(0,-4%) scale(1.04)}to{transform:translate(0) scale(1)}}
+@media(min-width:901px) and (max-height:805px){.shell{padding-top:24px}header{margin-bottom:25px}.brand h1{font-size:48px}.options{padding:15px 0}.basics{gap:9px}.turn{padding-top:15px}.msg{margin-top:9px}.legend{margin-top:20px}.action{min-height:44px}}
+@media(min-width:901px) and (max-height:710px){.shell{padding-top:15px}header{margin-bottom:19px}.options{padding:11px 0}.turn{padding:13px 0 0}.tabs button{padding:7px 0 10px}.action{min-height:40px}.basics{padding-top:10px;gap:7px}.brand h1{font-size:42px}.actions{margin:5px 0 12px}.msg{font-size:14px;margin-top:7px}.legend{margin-top:17px}.options label{gap:3px}}
+@media(max-width:1020px) and (min-width:901px){.options{gap:6px}.options select{font-size:13px;padding-left:7px}.rule{gap:9px;font-size:13px}.msg{font-size:14px}.actions{gap:7px}.action{padding:0 7px}}
+@media(max-width:900px){.shell{width:min(570px,calc(100% - 36px));padding:22px 0 32px}main{grid-template-columns:100%;grid-template-areas:'modes' 'board' 'turn' 'actions' 'options' 'basics';grid-template-rows:auto;row-gap:0}header{margin:0 0 12px;gap:8px}.brand h1{font-size:42px}.seal{font-size:15px}.tagline{display:none}.utilities{gap:4px}.flat#how{border:0;padding:0 5px}.tabs{margin-bottom:19px}.tabs button{padding:7px 0 11px;font-size:14px}.board{border-radius:6px}.grid{outline-offset:2px}.stone.active:after{border-width:1.6px}.legend{margin-top:18px;font-size:12px;gap:19px}.legend span{gap:6px}.turn{padding:19px 0 4px}.heading h2{font-size:29px}.players{gap:10px}.players .sample{width:26px}.msg{margin:6px 0 0;font-size:14px;line-height:1.6;min-height:3.2em}.actions{margin:5px 0 17px;gap:8px}.action{min-height:43px;padding:0 7px;font-size:14px}.options{padding:14px 0;gap:9px}.options select{font-size:14px;padding-left:9px}.options label{gap:4px}.basics{gap:9px;margin:2px 0 8px;padding-top:14px}.rule{font-size:14px;gap:10px}.dialog{padding:22px}.mark{font-size:clamp(10px,2.65cqi,17px)}.target.capture{border-width:2px}}
+@media(max-width:380px){.shell{width:calc(100% - 28px);padding-top:15px}.options select{font-size:12px;padding-left:6px;background-position:calc(100% - 4px) 50%}.legend{gap:12px}.options{gap:6px}.tabs button{font-size:13px}.actions{gap:6px}.action{gap:5px}.mark{font-size:9px}.msg,.rule{font-size:13px}.brand h1{font-size:37px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><defs>
+<filter id="dry" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".24" numOctaves="2" seed="23" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9q2-.7 4 .1M5 12q2-.7 4 .1"/></symbol>
+<symbol id="i-on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5"/></symbol>
+<symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 17c0-3-4-4-4-9a7 7 0 1 1 14 0c0 5-4 6-4 9zM10 21h4M12 5a3 3 0 0 0-3 3"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11a7 7 0 0 1 7 7v2"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+</defs></svg>
+<div class="shell">
+<header><div class="brand"><h1>借墨</h1><span class="seal">棋</span><span class="tagline">你留下的墙，是对手的桥。</span></div>
+<div class="utilities"><button class="flat" id="sound" title="开启音效" aria-label="开启音效" aria-pressed="false"><svg><use href="#i-off"/></svg></button><button class="flat" id="how"><svg><use href="#i-book"/></svg>玩法说明</button></div></header>
+<main>
+<section class="play" aria-label="对弈棋盘">
+<div id="board" class="board" style="--n:5"><div id="labels"></div><div class="grid" id="grid" role="group" aria-label="棋盘"></div></div>
+<div class="legend"><span><i class="key"></i>步行</span><span><i class="key j"></i>借墨跳</span><span><i class="key c"></i>跳吃</span><span><i class="key l"></i>上一手</span></div>
+</section>
+<nav class="tabs" aria-label="对局模式"><button data-mode="ai" aria-pressed="true">人机对弈</button><button data-mode="local" aria-pressed="false">同屏双人</button><button data-mode="puzzle" aria-pressed="false">两步残局</button></nav>
+<section class="turn" aria-live="polite" aria-atomic="true"><div class="heading"><div class="players"><span class="sample black" id="who"></span><h2 id="status">黑方行棋</h2></div><span class="count" id="count"></span></div><p id="message" class="msg"></p></section>
+<section class="actions" aria-label="棋局操作"><button class="action primary" id="hint"><svg><use href="#i-hint"/></svg><span>提示</span></button><button class="action" id="undo"><svg><use href="#i-undo"/></svg>悔棋</button><button class="action" id="reset"><svg><use href="#i-reset"/></svg><span>重开</span></button></section>
+<section class="options" aria-label="对局设置">
+<label id="sizeRow">棋盘<select id="size"><option value="5">5 × 5 入门</option><option value="7">7 × 7 进阶</option></select></label>
+<label id="sideRow">我方<select id="side"><option value="1">黑方先手</option><option value="-1">白方后手</option></select></label>
+<label id="levelRow">对手<select id="level"><option value="easy">轻松</option><option value="hard">认真</option></select></label>
+<label id="puzzleRow" hidden>选择残局<select id="problem"><option value="0">一 · 逼入墙角</option><option value="1">二 · 连借两笔</option></select></label>
+<p id="helpnote" class="helpnote" hidden></p>
+</section>
+<section class="basics" aria-label="三条规则"><div class="rule"><span class="glyph">行</span><span>横竖斜走一格。每次移动，原地都留下己方墨迹。</span></div><div class="rule"><span class="glyph">跳</span><span>也可沿直线跳过紧邻的一整段<b>对方墨迹</b>。</span></div><div class="rule"><span class="glyph">胜</span><span>跳吃对方的王，或困住它。相邻不能直接吃。</span></div></section>
+</main></div>
+<dialog class="dialog" id="guide" aria-labelledby="guideTitle">
+<div class="heading"><h2 id="guideTitle">借墨怎么玩？</h2><button class="close" aria-label="关闭说明">×</button></div>
+<p>双方各有一枚王，黑先，轮流行动。每回合只移动自己的王一次，离开的格子永久留下己方墨迹。</p>
+<h3>走一格，或借墨跳</h3><p>横、竖、斜八个方向都行。可以走到相邻空格；若紧邻的是对方墨迹，也可以沿直线跳过这一整段连续的对方墨迹，停在紧接的空格或对方王所在格。墨迹不会消失。</p>
+<p>自己的墨迹不能踩、不能跳过。不能跨过空格，也不能连续跳两次。</p>
+<h3>怎么赢？</h3><p>只能<b>跳吃</b>，两个王相邻时不能直接吃。对方轮到行棋却无处可走，你也赢。</p>
+<div class="example" role="img" aria-label="黑王越过两格白墨，正好落在白王的位置，黑方胜"><span class="sample black">王</span><i>→</i><span class="sample drop"></span><span class="sample drop"></span><i>→</i><span class="sample white victim">王</span></div>
+<p class="detail">图中黑王可以越过两滴白墨，直接跳吃白王。试试「两步残局」，看能否逼对方自己铺好这条路。</p>
+<p class="detail">5 × 5 适合学规则，双方都走得完美时后手能赢。7 × 7 是进阶试验盘，尚未验证平衡。与朋友较量时建议交换先后手各下一局。</p>
+<div class="footer-actions"><button class="action" id="goPuzzle">试试残局</button><button class="action primary" id="understood">继续下棋</button></div>
+</dialog>
+<dialog class="dialog confirm-box" id="confirm" aria-labelledby="confirmTitle"><div class="heading"><h2 id="confirmTitle">重新开局？</h2></div><p id="confirmCopy"></p><div class="footer-actions"><button class="action" id="cancel">保留棋局</button><button class="action primary" id="ok">确认重开</button></div></dialog>
+<script id="engine">
+function game(N=5, variant='base') {
+ const len=N*N, dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]], win=1000;
+ // 坐标从左下角开始。先算好每格沿八个方向经过的所有格子。
+ const rays=Array.from({length:len},(_,p)=>dirs.map(([dx,dy])=>{
+  let ray=[];
+  for (let x=p%N+dx,y=Math.floor(p/N)+dy; x>=0 && y>=0 && x<N && y<N;x+=dx,y+=dy) ray.push(y*N+x);
+  return ray;
+ }));
+ const mid=Array.from({length:len},(_,p)=>N-1-Math.max(Math.abs(2*(p%N)-N+1),Math.abs(2*Math.floor(p/N)-N+1)));
+ // ink 只记录墨迹，1 为黑，-1 为白；me 和 foe 始终是行棋方、等待方的王。
+ function start(){let a=(N-1)>>1; return {ink:new Int8Array(len),me:a,foe:len-1-a,turn:1,ply:0,end:''};}
+ const coord=p=>String.fromCharCode(65+p%N)+(1+Math.floor(p/N));
+ function leaps(p,q){return Math.abs(p%N-q%N)>1 || Math.abs(Math.floor(p/N)-Math.floor(q/N))>1;}
+ // 邻格是对方的墨才可以跳，停在整段墨迹后的第一格。contact 只用于规则对照实验。
+ function moves(t,p,q,c){
+   const a=[];
+   for(let dir=0;dir<8;dir++){
+    const r=rays[p][dir]; if(!r.length) continue;
+    let dest=r[0]; if(dest===q){if(variant==='contact') a.push(dest);continue;}
+    if(!t[dest]) a.push(dest);
+    else if(t[dest]===-c){
+     let k=1; while(k<r.length && t[r[k]]===-c) k++;
+     if(k<r.length && !t[r[k]]) a.push(r[k]);
+    }
+   }
+   return a;
+ }
+ function legal(s){ return s.end?[]:moves(s.ink,s.me,s.foe,s.turn); }
+ function play(s,to){
+  if(!legal(s).includes(to)) throw Error('illegal '+coord(to));
+  let ink=s.ink.slice(); ink[s.me]=s.turn;
+  let end=to===s.foe?'capture':(!moves(ink,s.foe,to,-s.turn).length?'trap':'');
+  return {ink,me:s.foe,foe:to,turn:-s.turn,ply:s.ply+1,end};
+ }
+ // 人机陪练：有限深度的负极大搜索，优先取胜，非终局比较行动范围与中心位置。
+ function search(t,p,q,c,d,alpha,beta){
+  const a=moves(t,p,q,c);
+  if(!a.length) return -win-d;
+  if(a.includes(q)) return win+d;
+  if(d<=0) {
+   const b=moves(t,q,p,-c);
+   return 8*(a.length-b.length)+mid[p]-mid[q];
+  }
+  let best=-2000;
+  t[p]=c;
+  for(const v of a){
+   const score=-search(t,q,v,-c,d-1,-beta,-alpha);
+   if(score>best) best=score;
+   if(best>alpha) alpha=best;
+   if(alpha>=beta) break;
+  }
+  t[p]=0;return best;
+ }
+ function ratings(s,depth){
+  const a=legal(s),t=s.ink.slice(); t[s.me]=s.turn;
+  return a.map(to=>({to,score:to===s.foe?win+depth+1:-search(t,s.foe,to,-s.turn,depth-1,-2000,2000)})).sort((a,b)=>b.score-a.score);
+ }
+ return {start,coord,leaps,legal,play,ratings,moves};
+}
+</script>
+<script>
+'use strict';
+// 三个模式各有一份棋局，切换模式或读规则时暂停电脑行棋。
+const $=id=>document.getElementById(id), nameOf=c=>c===1?'黑':'白';
+const puzzles=[
+ {line:'D1 B5 C2 B4 B3 A4',answer:['A3','A5'],title:'逼入墙角',hint:'站到 A3，堵住白王的去路，看看它会留下什么。',after:'白方只能走到 A5。现在，哪一滴墨能帮你取胜？'},
+ {line:'D1 D4 D2 D3 C2 E3',answer:['E4','E2'],title:'连借两笔',hint:'先沿斜线借 D3 的白墨跳到 E4，封住上方的出口。',after:'白王被迫走到 E2。试着沿同一列再借一次墨。'}
+];
+let mode='ai',timer=0,advice=null,feedback='',kind='',pending=null,sound=false,audio=null,aiLevel='easy',pickProblem=0;
+function make(n,side=1,task=null){
+ const g=game(n);let s=g.start();
+ if(task)for(const label of task.line.split(' '))s=g.play(s,g.legal(s).find(t=>g.coord(t)===label));
+ return {g,n,side,task,history:[s]};
+}
+const matches={ai:make(5),local:make(5),puzzle:make(5,1,puzzles[0])};
+const match=()=>matches[mode], now=()=>match().history.at(-1), closed=()=>$('guide').open||$('confirm').open;
+const bot=()=>!now().end&&mode!=='local'&&match().side!==now().turn;
+function newMatch(n=match().n,side=match().side){
+ matches[mode]=make(n,side,mode==='puzzle'?puzzles[pickProblem]:null);refresh();
+}
+function forget(){advice=null;feedback='';kind='';}
+function refresh(animate=false){clearTimeout(timer);forget();paint(animate);schedule();}
+function say(text,style='notice'){feedback=text;kind=style;describe();}
+function note(c,finish){
+ if(!sound||!audio)return;
+ if(audio.state==='suspended')audio.resume().catch(()=>{});
+ const t=audio.currentTime;
+ for(const [i,hz] of (finish?[392,493.88,587.33]:[c===1?455:628,c===1?864:1100]).entries()){
+  const o=audio.createOscillator(),amp=audio.createGain(),delay=finish?i*.108:0;
+  o.type='sine';o.frequency.setValueAtTime(hz,t+delay);amp.gain.setValueAtTime(.065/(i+1),t+delay);
+  amp.gain.exponentialRampToValueAtTime(.0001,t+delay+(finish ? .62 : .11));o.connect(amp).connect(audio.destination);o.start(t+delay);o.stop(t+delay+.75);
+ }
+}
+$('sound').onclick=()=>{
+ try{audio??=new (window.AudioContext||window.webkitAudioContext)();}
+ catch{say('此浏览器不支持音效，仍可静音对弈。');return;}
+ sound=!sound;$('sound').setAttribute('aria-pressed',String(sound));$('sound').title=sound?'关闭音效':'开启音效';$('sound').setAttribute('aria-label',$('sound').title);$('sound').querySelector('use').setAttribute('href',sound?'#i-on':'#i-off');note(1,false);
+};
+function schedule(){
+ clearTimeout(timer);
+ if(!bot()||closed())return;
+ const before=now(),which=mode;
+ timer=setTimeout(()=>{
+  if(now()!==before||which!==mode||!bot()||closed())return;
+  const {g}=match();let dest;
+  if(mode==='puzzle')dest=g.legal(before)[0];
+  else {
+   const ranked=g.ratings(before,aiLevel==='easy'?2:5),best=ranked[0].score;
+   let choice=ranked.filter(x=>x.score===best);
+   if(aiLevel==='easy'&&Math.abs(best)<900&&Math.random()<.38)choice=ranked.filter(x=>x.score>=best-25);
+   dest=choice[Math.floor(Math.random()*choice.length)].to;
+  }
+  commit(dest);
+ },mode==='puzzle'?790:535);
+}
+function commit(to){const s=now(),m=match();const next=m.g.play(s,to);m.history.push(next);note(s.turn,next.end);refresh(true);}
+function human(to){
+ const s=now(),{g,task,history}=match();if(s.end||closed()||bot())return;
+ if(!g.legal(s).includes(to)){
+  if(s.me===to)say('王已选中。点实心青点走一步，点空心青圈借墨跳。','tip');
+  else if(s.foe===to)say('两王不能直接相吃。你们之间要有一段连续的对方墨迹，才能跳吃。');
+  else if(s.ink[to]===s.turn)say('自己的墨迹是一堵墙，不能踏入或越过。');
+  else if(s.ink[to])say('不能停在墨迹上。跳过整段对方墨迹，落在紧接的一格。');
+  else say('这里走不到。沿横、竖、斜线走一格，或借对方的墨迹跳跃。');
+  return;
+ }
+ if(task&&g.coord(to)!==task.answer[(history.length-1)/2]){
+  advice=null;paint();say(history.length===1?'这步能走，但白方可以避开两步杀。试试让白王只剩一条出路。':'这步还不能取胜。哪条直线能让你直接跳吃白王？');return;
+ }
+ commit(to);
+}
+function tip(){
+ const {g,history,task}=match(),s=now();
+ if(s.end){
+  if(task){pickProblem=(pickProblem+1)%puzzles.length;newMatch();}
+  else if(mode==='ai')newMatch(match().n,-match().side);
+  else newMatch();
+  return;
+ }
+ if(bot())return;
+ if(task){
+  const dest=task.answer[(history.length-1)/2];advice=g.legal(s).find(t=>g.coord(t)===dest);
+  feedback=history.length===1?task.hint:`借白王刚刚留下的墨迹，跳到 ${dest} 吃掉它。`;
+ }else{
+  const rated=g.ratings(s,5);advice=rated[0].to;
+  const after=g.play(s,advice),label=g.coord(advice),count=g.legal(after).length;
+  const verb=g.leaps(s.me,advice)?'借墨跳到':'走到';
+  if(after.end==='capture')feedback=`直接跳到 ${label}，吃掉对方的王。`;
+  else if(after.end==='trap')feedback=`${verb} ${label}，对方就无路可走了。`;
+  else if(rated[0].score< -900)feedback=`试试${verb} ${label}。目前几条路都很危险，也可以悔棋重想。`;
+  else if(count===1)feedback=`${verb} ${label}，对方只剩 ${g.coord(g.legal(after)[0])} 这一个落点。`;
+  else if(rated[0].score>=900)feedback=`${verb} ${label}，接下来有连续取胜的机会。`;
+  else feedback=`试试${verb} ${label}。走完后对方有 ${count} 个落点，想想它会从哪边接近。`;
+ }
+ kind='tip';paint();
+}
+function undo(){
+ const h=match().history;
+ if(h.length<=1)return;
+ do{h.pop();}while(h.length>1&&mode!=='local'&&now().turn!==match().side);
+ refresh();
+}
+function ask(text,fn){
+ const {history,side}=match();
+ if(history.length<=1||now().end||mode==='puzzle'||(mode==='ai'&&side===-1&&history.length===2)){fn();return;}
+ clearTimeout(timer);pending=fn;$('confirmCopy').textContent=text+'当前棋局的进度将被清空。';$('confirm').showModal();
+}
+$('hint').onclick=tip;$('undo').onclick=undo;$('reset').onclick=()=>ask('要从头再下一局吗？',()=>newMatch());
+$('cancel').onclick=()=>$('confirm').close();$('ok').onclick=()=>{const fn=pending;pending=null;$('confirm').close();fn?.();};
+$('confirm').onclose=()=>{pending=null;settings();schedule();};
+$('size').onchange=()=>{const n=Number($('size').value);settings();ask('切换棋盘需要重新开局。',()=>newMatch(n));};
+$('side').onchange=()=>{const c=Number($('side').value);settings();ask('交换先后手需要重新开局。',()=>newMatch(match().n,c));};
+$('level').onchange=()=>{aiLevel=$('level').value;refresh();};
+$('problem').onchange=()=>{pickProblem=Number($('problem').value);newMatch();};
+function switchTo(next){if(next!==mode){mode=next;refresh();}}
+document.querySelectorAll('[data-mode]').forEach(b=>{b.onclick=()=>switchTo(b.dataset.mode);});
+$('how').onclick=()=>{clearTimeout(timer);$('guide').showModal();};
+$('guide').onclose=schedule;
+$('guide').querySelector('.close').onclick=$('understood').onclick=()=>$('guide').close();
+$('goPuzzle').onclick=()=>{$('guide').close();switchTo('puzzle');};
+for(let dialog of document.querySelectorAll('dialog'))dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close();});
+function settings(){
+ const m=match();document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+ $('size').value=m.n;$('side').value=m.side;$('level').value=aiLevel;$('problem').value=pickProblem;
+ $('sideRow').hidden=$('levelRow').hidden=mode!=='ai';$('puzzleRow').hidden=mode!=='puzzle';$('sizeRow').hidden=mode==='puzzle';$('helpnote').hidden=mode==='ai';
+ $('helpnote').textContent=mode==='local'?'黑先白后。建议下完交换先后手，再赛一局。':'你执黑，白方自动应手。用两次黑方行动取胜。';
+}
+function describe(){
+ const s=now(), {g,history,task,side}=match(),prev=history.at(-2),color=nameOf(s.end?-s.turn:s.turn);
+ let title='',text='',counter=s.end?`共 ${s.ply} 手`:`第 ${String(s.ply+1).padStart(2,'0')} 手`;
+ if(task)counter=`第 ${pickProblem+1} / ${puzzles.length} 题`;
+ if(s.end){
+  title=task?'解题成功':`${color}方获胜`;
+  const loser=nameOf(s.turn),dest=g.coord(s.foe);
+  text=task?`白王退到 ${dest} 时留下一滴墨，恰好让黑王借它跳吃。${pickProblem?'这两步都借了白墨。':'有时，逼对方铺路比追着它走更有效。'}`:
+  (s.end==='capture'?`${color}王从 ${g.coord(prev.me)} 借墨跳到 ${dest}，吃掉了${loser}王。`:`${color}王走到 ${dest}，${loser}王已没有合法落点。`);
+ }else if(bot()){
+  title=task?'白方应手':'对手思考中';text=task?'白王只剩一个落点了。留意它离开后留下的墨迹。':`${nameOf(prev?.turn??side)}方${prev?`刚走到 ${g.coord(s.foe)}。`:'后手。'}稍等片刻。`;
+ }else if(task){title=task.title;text=prev?task.after:'黑先。能否让白王被迫留下一滴墨，下一步就借它跳吃？';}
+ else {
+  title=`${color}方行棋`;
+  let legal=g.legal(s);
+  if(legal.includes(s.foe))text=`有机会跳吃！点红色虚线圈，可以直接吃掉${nameOf(-s.turn)}王。`;
+  else if(!prev)text=(mode==='ai'?'你执黑。':'黑方先行。')+'点青色圆点移动黑王。自己的墨迹会挡住退路，却能让对手跳过来。';
+  else {
+   const from=g.coord(prev.me),to=g.coord(s.foe),last=`${nameOf(prev.turn)}王${g.leaps(prev.me,s.foe)?'借墨跳跃':'移动'} ${from} → ${to}。`;
+   const opt=legal.filter(v=>g.leaps(s.me,v)).length;
+   text=last+(legal.length===1?'你只剩一个落点。':opt?`现在有 ${opt} 处可以借墨跳，找找青色圆环。`:`${mode==='ai'?'你':color+'方'}有 ${legal.length} 个落点，留意自己的退路。`);
+  }
+ }
+ $('status').textContent=title;$('count').textContent=counter;$('who').className='sample '+(color==='黑'?'black':'white');
+ $('message').textContent=feedback||text;$('message').className='msg '+kind;
+ $('undo').disabled=history.length<=1||(mode==='ai'&&side===-1&&history.length===2);
+ $('hint').disabled=bot();$('hint').querySelector('span').textContent=s.end?(task?'下一题':mode==='ai'?'换边再战':'再来一局'):'提示';
+ $('hint').querySelector('use').setAttribute('href',s.end?'#i-next':'#i-hint');$('reset').querySelector('span').textContent=task?'重做':'重开';
+}
+function labels(n){
+ if($('board').dataset.size===String(n))return;
+ $('board').dataset.size=n;$('board').style.setProperty('--n',n);$('grid').setAttribute('aria-label',`${n} 乘 ${n} 棋盘`);
+ let html='';for(let i=0;i<n;i++){
+  let pos=6.5+87*(i+.5)/n;
+  for(let cls of ['',' opposite'])html+=`<span aria-hidden="true" class="mark file${cls}" style="left:${pos}%">${String.fromCharCode(65+i)}</span><span aria-hidden="true" class="mark rank${cls}" style="top:${pos}%">${n-i}</span>`;
+ }
+ for(let x of [3.95,96.05])for(let y of [3.95,96.05])html+=`<i class="corner" style="top:${y}%;left:${x}%"></i>`;
+ $('labels').innerHTML=html;
+}
+function paint(animate=false){
+ settings();describe();
+ const m=match(),{g,n,history}=m,s=now(),prev=history.at(-2),available=bot()?[]:g.legal(s),grid=$('grid'),focused=grid.contains(document.activeElement);
+ labels(n);let html='';
+ for(let y=n-1;y>=0;y--)for(let x=0;x<n;x++){
+  const p=n*y+x,can=available.includes(p),jump=can&&g.leaps(s.me,p),take=can&&s.foe===p,active=!s.end&&p===s.me;
+  let content='',label=g.coord(p),cls='cell'+(x<n-1?' r':'')+(y?' b':'')+(prev&&s.foe===p?' last':'')+(can?' valid':'')+(advice===p?' suggest':'')+(s.end&&s.foe===p?' win':'');
+  if(p===s.me||p===s.foe){
+   const sign=p===s.foe?-s.turn:s.turn,fresh=animate&&prev&&s.foe===p;
+   const offset=fresh?`style="--fromx:${(prev.me%n-x)*135}%;--fromy:${(y-Math.floor(prev.me/n))*135}%"`:'';
+   content=`<span class="stone ${sign===1?'black':'white'}${active?' active':''}${fresh?' fresh':''}" ${offset}>王</span>`;label+=` ${nameOf(sign)}王`;
+  }else if(s.ink[p]){
+   content=`<i class="trace ${s.ink[p]===1?'black':'white'}" style="--twist:${(p*71)%166}deg"></i>`;
+   label+=` ${nameOf(s.ink[p])}墨`;
+  }else label+=' 空格';
+  if(can){const action=take?'跳吃':jump?'借墨跳':'走一步';content+=`<i class="target ${take?'capture':jump?'jump':''}"></i>`;label+=`，可${action}`;}
+  if(advice===p)label+='，建议落点';
+  html+=`<button class="${cls}" data-p="${p}" aria-label="${label}" tabindex="${can?0:-1}" title="${label}">${content}</button>`;
+ }
+ grid.innerHTML=html;
+ if(focused&&document.documentElement.classList.contains('keyboard'))(grid.querySelector('.valid')||$('undo')).focus({preventScroll:true});
+}
+$('grid').onclick=e=>{const cell=e.target.closest('[data-p]');if(cell)human(+cell.dataset.p);};
+window.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.classList.add('keyboard');});
+window.addEventListener('pointerdown',()=>document.documentElement.classList.remove('keyboard'));
+refresh();
+
+// 背景为本地生成的水墨远山；固定种子，缩放或重开不会换景。
+function drawScene(){
+ const canvas=$('scene'),w=innerWidth,h=innerHeight,k=Math.min(1.6,devicePixelRatio||1),u=Math.min(w/1300,h/840);
+ canvas.width=w*k;canvas.height=h*k;
+ const ctx=canvas.getContext('2d');ctx.scale(k,k);
+ let seed=87234;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ function wash(x,y,r,color){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'rgba(237,239,229,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
+ ctx.fillStyle='#f5f3e9';ctx.fillRect(0,0,w,h);
+ wash(0,h*.42,w*.55,'rgba(199,218,207,.53)');wash(w*.54,0,w*.47,'rgba(255,252,238,.92)');wash(w,h*.83,w*.58,'rgba(184,210,197,.49)');
+ const margin=document.querySelector('.shell').getBoundingClientRect().left;
+ if(margin>68){
+  let x=margin*.49,y=h*.46,r=Math.min(margin*.255,h*.045);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+  const sun=ctx.createLinearGradient(0,y-r,0,y+r);sun.addColorStop(0,'#c97f61aa');sun.addColorStop(1,'#dca27e44');ctx.fillStyle=sun;ctx.fill();
+  for(let i=0;i<30;i++){ctx.fillStyle='#f9f2db25';ctx.fillRect(x-r*1.2+rand()*r,y+r*.5+rand()*r*.6,rand()*2*r,rand()*1.7);}
+ }
+ function noise(n){let values=Array.from({length:n+2},()=>rand()-.5);return f=>{const x=f*n,i=Math.floor(x);let t=x-i;return values[i]*(1-t)+values[i+1]*t;};}
+ function pine(x,y,z,c){
+  ctx.beginPath();ctx.moveTo(x-z*.032,y);ctx.lineTo(x+z*.01,y-z);ctx.lineTo(x+z*.023,y);ctx.fillStyle=c;ctx.fill();
+  for(let i=0;i<9;i++){
+   const cy=y-z+i*.09*z,r=(.025+.018*i)*z;
+   ctx.beginPath();ctx.moveTo(x,cy);ctx.lineTo(x+r*(.7+rand()*.4),cy+.17*z);ctx.lineTo(x+.007*z,cy+.13*z);ctx.lineTo(x-r*(.7+rand()*.5),cy+.2*z);ctx.closePath();ctx.fill();
+  }
+ }
+ for(let j=0;j<5;j++){
+  const ns=[noise(13),noise(32),noise(87),noise(215),noise(461)], base=[.53,.59,.73,.78,.91][j],alpha=[.13,.16,.23,.32,.51][j];
+  let heights=[];
+  for(let i=0;i<=Math.ceil(w);i++){
+   let f=i/w,edge=Math.min(f,1-f),wave=ns[0](f)*.126+ns[1](f)*.057+ns[2](f)*.021+ns[3](f)*.011+ns[4](f)*.006;
+   let yy=base+Math.min(1,Math.pow(edge*2.8,.88))*(1.10-base)+wave+(.019+(.009*j))*Math.sin(22*f+2*j);
+   heights.push(yy*h);
+  }
+  ctx.save();ctx.globalAlpha=(w<=900 ? .33 : 1);
+  ctx.beginPath();ctx.moveTo(0,h);heights.forEach((y,i)=>ctx.lineTo(i,y));ctx.lineTo(w,h);ctx.closePath();
+  const g=ctx.createLinearGradient(0,(base-.065)*h,0,Math.min(h,(base+.252)*h));g.addColorStop(0,`rgba(36,82,78,${alpha})`);g.addColorStop(.48,`rgba(64,104,96,${alpha*.76})`);g.addColorStop(1,`rgba(159,177,160,${j===4?.44:.012})`);ctx.fillStyle=g;ctx.fill();
+  if(j>0)for(let i=0;i<w;i+=1+Math.floor(rand()*3)){
+   let y=heights[i];if(y>=h)continue;
+   ctx.fillStyle=`rgba(40,80,77,${rand()*.028})`;ctx.fillRect(i,y,rand()*3,h*rand()*.095);
+   if(j>=2&&rand()<.30)pine(i,y+3,(4+rand()**2*4.5*(j-1))*u,`rgba(38,79,73,${(.09+.035*j)*rand()})`);
+  }
+  ctx.restore();
+ }
+ if(margin>65){
+  ctx.save();ctx.strokeStyle='#2744438c';ctx.lineWidth=1.4*u;ctx.lineCap='round';
+  for(const [sx,sy,s] of [[.39,.345,1],[.6,.37,.71],[.52,.325,.54],[.73,.391,.43]]){
+   const x=w-sx*margin,y=h*sy,r=12*u*s;ctx.beginPath();ctx.moveTo(x-r,y-r*.27);ctx.quadraticCurveTo(x-.62*r,y-r*.42,x,y+.14*r);ctx.quadraticCurveTo(x+.34*r,y-.43*r,x+.9*r,y-.69*r);ctx.stroke();
+  }ctx.restore();
+ }
+ const mist=ctx.createLinearGradient(0,0,w,0);for(let [p,a] of [[0,0],[.15,.12],[.34,.32],[.56,.60],[.82,.64],[.96,.12],[1,0]])mist.addColorStop(p,`rgba(245,243,233,${a})`);
+ ctx.fillStyle=mist;
+ for(let y=0;y<h;y+=2){ctx.globalAlpha=Math.min(1,Math.max(0,(y/h-.46)/.19));ctx.fillRect(0,y,w,2);}
+ ctx.globalAlpha=1;
+}
+let redraw;window.addEventListener('resize',()=>{clearTimeout(redraw);redraw=setTimeout(drawScene,100);});drawScene();
+</script>
+</body>
+</html>
